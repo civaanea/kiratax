@@ -1,7 +1,4 @@
 import { useState, useMemo } from "react";
-import TermsGate, { hasAcceptedTerms } from "./TermsGate";
-import LegalModal from "./LegalModal";
-import { DISCLAIMER_TEXT, TERMS_TEXT } from "./legal";
 
 // ============================================================
 // ENGINE — deterministic, mirrors tax_engine.py exactly.
@@ -33,6 +30,116 @@ const EXPENSE_CATS = {
   fines_penalties: { label: "Fines & penalties", pct: 1.0 },
   other_non_allowable: { label: "Other non-allowable", pct: 1.0 },
 };
+
+const LEGAL_LAST_UPDATED = "31 July 2026";
+
+const DISCLAIMER_TEXT = `
+KiraTax is a prototype computation tool, not a source of tax advice. It is built and
+operated by an individual who is a qualified accountant but who does NOT hold a
+licence as a tax agent under section 153 of the Income Tax Act 1967 (Malaysia).
+
+Nothing produced by this tool constitutes tax advice, an assessment, or a
+representation of the tax liability owed by any company. KiraTax performs a
+mechanical, rules-based computation from figures you enter. It does not verify
+those figures, does not exercise professional judgment, and does not consider
+facts, elections, or circumstances beyond what you input.
+
+NOT A SUBSTITUTE FOR A LICENSED TAX AGENT.
+Under Malaysian law, only a person approved as a tax agent under s.153 of the
+Income Tax Act 1967 may provide tax advice or agent services for reward. KiraTax
+does not provide such services. Every output is a draft working paper only and
+MUST be reviewed, corrected, and approved by a licensed tax agent before it is
+relied upon, submitted to LHDN, or used as the basis for any filing or business
+decision.
+
+KNOWN INCOMPLETENESS.
+KiraTax covers a deliberately narrow scope (see the in-app "known limitations")
+and will refuse to compute figures it does not recognise rather than guess. Even
+so, the current rule set has been checked against a limited number of real cases
+and has NOT been comprehensively validated by a licensed tax agent. Divergence
+from your actual tax liability should be expected, particularly for: prior-year
+carried-forward capital allowances, non-standard expense add-backs, renovation
+and building-related costs, group or cross-border matters, and entertainment
+expense exceptions.
+
+NO WARRANTY, NO LIABILITY.
+KiraTax is provided "as is" and "as available," without warranty of any kind,
+express or implied, including accuracy, completeness, or fitness for a particular
+purpose. To the maximum extent permitted by law, the operator of KiraTax disclaims
+all liability for any loss, penalty, interest, or damage arising from reliance on
+any output of this tool, whether or not a licensed tax agent later reviews it.
+
+YOUR RESPONSIBILITY.
+You are responsible for independently verifying all figures entered and for
+engaging a licensed tax agent to review, correct, and approve any computation
+before it is used for any purpose, including filing. Do not submit anything to
+LHDN on the basis of KiraTax output alone.
+`.trim();
+
+const TERMS_TEXT = `
+1. ACCEPTANCE
+By accessing or using KiraTax ("the Tool"), you agree to these Terms & Conditions
+and to the Disclaimer, which is incorporated by reference. If you do not agree,
+do not use the Tool.
+
+2. NATURE OF THE SERVICE
+The Tool is a prototype software calculator that applies fixed, coded rules to
+figures you manually enter, for the purpose of illustrating a possible Malaysian
+corporate income tax computation for a single resident Sdn Bhd. The Tool does
+not extract, verify, or audit any financial statement, and (unless stated
+otherwise in-app) does not use AI to determine any figure. The Tool is not, and
+must not be represented as, tax advice, tax agent services, accounting services,
+or a substitute for professional advice.
+
+3. NO PROFESSIONAL RELATIONSHIP
+Use of the Tool does not create an accountant-client, tax agent-client, or any
+other professional or fiduciary relationship between you and the operator of
+KiraTax. The operator is not acting as your tax agent, whether or not the
+operator holds other professional qualifications.
+
+4. ELIGIBILITY AND PERMITTED USE
+The Tool is intended for use by, or in conjunction with, appropriately qualified
+professionals. You must not represent Tool output to any third party (including
+LHDN, auditors, or company directors) as final, verified, or agent-approved
+unless a licensed tax agent has in fact reviewed and approved it in writing.
+
+5. DATA
+Figures you enter are used only to perform the in-browser computation. [Operator:
+confirm and state actual data handling — e.g. whether data is stored, transmitted,
+or processed server-side — before publishing. Placeholder pending technical
+implementation.]
+
+6. LIMITATION OF LIABILITY
+To the fullest extent permitted by law, the operator of KiraTax shall not be
+liable for any direct, indirect, incidental, special, or consequential loss or
+damage — including underpayment or overpayment of tax, penalties, interest, or
+professional fees — arising from or connected to use of, or reliance on, the
+Tool, whether based on contract, tort, negligence, or otherwise, even if advised
+of the possibility of such loss.
+
+7. NO WARRANTY
+The Tool is provided on an "as is" and "as available" basis without warranties
+of any kind, whether express, implied, or statutory, including accuracy,
+reliability, or fitness for a particular purpose.
+
+8. CHANGES
+Tax rates, thresholds, and rules coded into the Tool are updated manually and may
+not reflect the most current Budget announcements at all times. The operator may
+change these Terms, the Disclaimer, or the Tool itself at any time without notice.
+
+9. GOVERNING LAW
+These Terms are governed by the laws of Malaysia, without regard to conflict of
+law principles.
+
+10. CONTACT
+For questions about these Terms, contact the operator directly.
+
+— This document is a draft prepared for a pre-launch prototype and has not been
+reviewed by a lawyer. It should be reviewed by qualified legal counsel before the
+Tool is made available to any third party, including for demonstration purposes
+to a degree beyond a single trusted reviewer.
+`.trim();
+
 
 const n = (v) => {
   const x = parseFloat(String(v).replace(/,/g, ""));
@@ -177,9 +284,9 @@ function computeTax(state) {
 // UI
 // ============================================================
 const C = {
-  paper: "#FAFBF8", ink: "#182A3A", inkSoft: "#4A5D6E",
-  line: "#D7DEE2", green: "#17614A", greenPale: "#EAF3EF",
-  amber: "#9A5B10", amberPale: "#FBF3E4", red: "#8E2F2F",
+  paper: "#F5F2FA", ink: "#372B5E", inkSoft: "#6B5F8A",
+  line: "#DDD6EC", green: "#B92B7C", greenPale: "#F9E9F3",
+  amber: "#B07816", amberPale: "#FBF3E0", red: "#8E2F2F",
   white: "#FFFFFF",
 };
 
@@ -285,41 +392,7 @@ function Row({ label, amount, indent, bold, rule, doubleRule, negative, muted })
   );
 }
 
-// Persistent top banner — always visible, not dismissible
-function TopBanner() {
-  return (
-    <div style={{
-      background: C.amber, color: C.white, textAlign: "center",
-      fontSize: 12.5, fontWeight: 600, padding: "7px 14px", lineHeight: 1.4,
-    }}>
-      Draft tool — not tax advice. Not yet reviewed by a licensed tax agent. See Disclaimer below.
-    </div>
-  );
-}
-
-// Footer with legal links
-function LegalFooter({ onOpen }) {
-  return (
-    <div style={{
-      maxWidth: 980, margin: "24px auto 0", padding: "16px 14px 40px",
-      display: "flex", gap: 18, flexWrap: "wrap", fontSize: 12.5, color: C.inkSoft,
-      borderTop: `1px solid ${C.line}`,
-    }}>
-      <span>© {new Date().getFullYear()} KiraTax</span>
-      <button onClick={() => onOpen("disclaimer")} style={linkBtnStyle}>Disclaimer</button>
-      <button onClick={() => onOpen("terms")} style={linkBtnStyle}>Terms &amp; Conditions</button>
-    </div>
-  );
-}
-const linkBtnStyle = {
-  border: "none", background: "none", color: "#17614A", cursor: "pointer",
-  padding: 0, textDecoration: "underline", font: "inherit",
-};
-
 export default function App() {
-  const [accepted, setAccepted] = useState(() => hasAcceptedTerms());
-  const [openModal, setOpenModal] = useState(null); // "terms" | "disclaimer" | null
-
   const [open, setOpen] = useState({ co: true, pl: true, ab: false, ca: false, lease: false, bf: false });
   const [s, setS] = useState({
     companyName: "", isResident: true, paidUpCapital: "", grossIncome: "",
@@ -331,6 +404,8 @@ export default function App() {
     caBroughtForward: "", lossBroughtForward: "", donations: "",
   });
   const [showResult, setShowResult] = useState(false);
+  const [legalView, setLegalView] = useState(null); // null | "disclaimer" | "terms"
+  const [acknowledged, setAcknowledged] = useState(false);
 
   const set = (k, v) => setS((p) => ({ ...p, [k]: v }));
   const setArr = (k, i, field, v) =>
@@ -340,15 +415,67 @@ export default function App() {
 
   const r = useMemo(() => computeTax(s), [s]);
 
-  if (!accepted) {
-    return <TermsGate onAccept={() => setAccepted(true)} />;
+  const LegalPage = ({ title, text }) => (
+    <div style={{ minHeight: "100vh", background: C.paper, padding: "0 0 60px" }}>
+      <div style={{ background: C.ink, padding: "18px", color: C.white }}>
+        <div style={{ maxWidth: 760, margin: "0 auto", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+          <div style={{ fontFamily: "Georgia, serif", fontSize: 19, fontWeight: 700 }}>
+            <span style={{ color: "#E88BC4" }}>Kira</span>Tax — {title}
+          </div>
+          <button onClick={() => setLegalView(null)} style={{
+            background: "transparent", border: `1px solid rgba(255,255,255,0.4)`, color: C.white,
+            borderRadius: 6, padding: "6px 12px", fontSize: 13, cursor: "pointer",
+          }}>← Back to app</button>
+        </div>
+      </div>
+      <div style={{ maxWidth: 760, margin: "0 auto", padding: "20px 18px" }}>
+        <div style={{ fontSize: 12, color: C.inkSoft, marginBottom: 14 }}>Last updated: {LEGAL_LAST_UPDATED}</div>
+        <div style={{
+          background: C.white, border: `1px solid ${C.line}`, borderRadius: 8, padding: "20px 22px",
+          whiteSpace: "pre-line", fontSize: 14, lineHeight: 1.7, color: C.ink,
+        }}>{text}</div>
+      </div>
+    </div>
+  );
+
+  if (legalView === "disclaimer") return <LegalPage title="Disclaimer" text={DISCLAIMER_TEXT} />;
+  if (legalView === "terms") return <LegalPage title="Terms & Conditions" text={TERMS_TEXT} />;
+
+  if (!acknowledged) {
+    return (
+      <div style={{ minHeight: "100vh", background: C.ink, display: "flex", alignItems: "center", justifyContent: "center", padding: 20 }}>
+        <div style={{ maxWidth: 480, background: C.white, borderRadius: 10, padding: "26px 26px 22px" }}>
+          <div style={{ fontFamily: "Georgia, serif", fontSize: 21, fontWeight: 700, color: C.ink, marginBottom: 10 }}>
+            <span style={{ color: C.green }}>Kira</span>Tax — before you continue
+          </div>
+          <p style={{ fontSize: 14, color: C.ink, lineHeight: 1.6 }}>
+            This is a prototype computation tool, not tax advice. It is not built or operated
+            by a licensed tax agent. Every output is a draft that must be reviewed by a
+            licensed tax agent under s.153 of the Income Tax Act 1967 before any reliance
+            or filing.
+          </p>
+          <div style={{ display: "flex", gap: 14, marginBottom: 18 }}>
+            <button onClick={() => setLegalView("disclaimer")} style={{
+              background: "transparent", border: "none", color: C.green, fontSize: 13,
+              cursor: "pointer", textDecoration: "underline", padding: 0,
+            }}>Read full Disclaimer</button>
+            <button onClick={() => setLegalView("terms")} style={{
+              background: "transparent", border: "none", color: C.green, fontSize: 13,
+              cursor: "pointer", textDecoration: "underline", padding: 0,
+            }}>Read Terms & Conditions</button>
+          </div>
+          <button onClick={() => setAcknowledged(true)} style={{
+            width: "100%", padding: "13px", background: C.green, color: C.white,
+            border: "none", borderRadius: 8, fontSize: 15, fontWeight: 700, cursor: "pointer",
+          }}>I understand — continue to the tool</button>
+        </div>
+      </div>
+    );
   }
 
   return (
-    <div style={{ minHeight: "100vh", background: C.paper, padding: "0 0 20px" }}>
+    <div style={{ minHeight: "100vh", background: C.paper, padding: "0 0 60px" }}>
       <style>{`input:focus { border-color: ${C.green} !important; box-shadow: 0 0 0 2px ${C.greenPale}; } button:focus-visible { outline: 2px solid ${C.green}; outline-offset: 2px; } @media (prefers-reduced-motion: reduce) { * { transition: none !important; } } @media print { .no-print { display: none !important; } body { background: #fff; } .report-card { border: none !important; } }`}</style>
-
-      <TopBanner />
 
       {/* Header */}
       <div style={{ background: C.ink, padding: "22px 18px 20px", color: C.white }}>
@@ -357,7 +484,7 @@ export default function App() {
             KiraTax · Malaysia · Corporate Income Tax · YA 2026 rules
           </div>
           <div style={{ fontFamily: "Georgia, 'Times New Roman', serif", fontSize: 24, fontWeight: 700 }}>
-            <span style={{ color: "#7FC8A9" }}>Kira</span>Tax — Computation Working Paper
+            <span style={{ color: "#E88BC4" }}>Kira</span>Tax — Computation Working Paper
           </div>
           <div style={{ fontSize: 13, opacity: 0.75, marginTop: 5, maxWidth: 560, lineHeight: 1.45 }}>
             Deterministic first-pass computation for a resident Sdn Bhd. Every output must be reviewed by a licensed tax agent before client use.
@@ -584,14 +711,13 @@ export default function App() {
         )}
       </div>
 
-      <LegalFooter onOpen={setOpenModal} />
-
-      {openModal === "terms" && (
-        <LegalModal title="Terms & Conditions" text={TERMS_TEXT} onClose={() => setOpenModal(null)} />
-      )}
-      {openModal === "disclaimer" && (
-        <LegalModal title="Disclaimer" text={DISCLAIMER_TEXT} onClose={() => setOpenModal(null)} />
-      )}
+      <div className="no-print" style={{ maxWidth: 980, margin: "0 auto", padding: "10px 14px 0", textAlign: "center" }}>
+        <span style={{ fontSize: 12, color: C.inkSoft }}>
+          <button onClick={() => setLegalView("disclaimer")} style={{ background: "none", border: "none", color: C.inkSoft, textDecoration: "underline", cursor: "pointer", fontSize: 12, padding: 0 }}>Disclaimer</button>
+          {"  ·  "}
+          <button onClick={() => setLegalView("terms")} style={{ background: "none", border: "none", color: C.inkSoft, textDecoration: "underline", cursor: "pointer", fontSize: 12, padding: 0 }}>Terms & Conditions</button>
+        </span>
+      </div>
     </div>
   );
 }
