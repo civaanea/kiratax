@@ -1,5 +1,22 @@
 # KiraTax — deployable web app
 
+**New: document upload with AI-assisted extraction.** You can now upload a
+PDF or Word (.docx) financial statement, and KiraTax will try to pull out a
+small number of face-of-accounts figures (company name, net profit before
+tax, gross income, paid-up capital, depreciation) for you to review and
+apply. Everything else — assets, leases, brought-forward balances, donations
+— still needs manual entry; those genuinely aren't in a financial statement.
+
+**This requires one-time setup before it will work — see "Required setup"
+below. Without it, the upload box will show a configuration error, but the
+rest of the app works exactly as before.**
+
+**Palette update:** this build has been recolored from the original
+green/navy palette to the violet/magenta/lavender palette used in the
+KiraTax presentation deck, so the app and the deck now match. All other
+logic, legal text, and structure (TermsGate, LegalModal, legal.js) are
+unchanged from the version you uploaded.
+
 This is the KiraTax computation working paper, packaged as a real Vite + React
 project so it can be pushed live as a web app instead of only living in a
 Claude artifact.
@@ -7,11 +24,38 @@ Claude artifact.
 **Status:** draft engine, not yet validated by a licensed tax agent. Every
 output must be reviewed before any client use.
 
+## Required setup: document upload
+
+The upload feature calls a small serverless function (`netlify/functions/extract-financials.js`)
+that in turn calls Anthropic's Claude API. This needs an API key that must
+NEVER be put in the frontend code or committed to Git — it lives only as a
+Netlify environment variable, server-side.
+
+1. Get an API key at **https://console.anthropic.com** (Anthropic's developer
+   console — this is separate from a normal claude.ai account). You'll need
+   to add billing details there; this is a paid API, though a single document
+   extraction costs a small fraction of a cent to a few cents depending on
+   document length.
+2. In Netlify: **Site configuration → Environment variables → Add a variable**
+   - Key: `ANTHROPIC_API_KEY`
+   - Value: the key from step 1
+3. Redeploy the site (Netlify → Deploys → Trigger deploy) so the function
+   picks up the new environment variable.
+4. Test it: upload a real (or sample) financial statement PDF and confirm
+   figures come back. If you see "Extraction isn't configured on this
+   deployment yet," the environment variable isn't set or the site hasn't
+   redeployed since you added it.
+
+If you never do this setup, the rest of KiraTax (manual entry, computation,
+bilingual UI, disclaimer/terms) works completely normally — the upload box
+just won't be able to extract anything.
+
 ## What's new in this version: Disclaimer + Terms & Conditions
 
 - **Acceptance gate** (`src/TermsGate.jsx`): the first time anyone opens the
   app, they see a full-screen notice and must tick a checkbox agreeing to the
   Disclaimer and Terms & Conditions before the calculator becomes usable.
+
   Their acceptance is remembered in their browser (`localStorage`) so they
   aren't asked again on that device.
 - **Persistent banner**: a thin, non-dismissible orange bar stays at the top
