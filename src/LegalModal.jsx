@@ -1,9 +1,9 @@
 const C = {
-  ink: "#182A3A", inkSoft: "#4A5D6E", line: "#D7DEE2",
-  green: "#17614A", white: "#FFFFFF", overlay: "rgba(24,42,58,0.55)",
+  ink: "#372B5E", inkSoft: "#6B5F8A", line: "#DDD6EC",
+  green: "#B92B7C", white: "#FFFFFF", overlay: "rgba(55,43,94,0.55)",
 };
 
-export default function LegalModal({ title, text, onClose }) {
+export default function LegalModal({ title, text, onClose, closeLabel = "Close" }) {
   return (
     <div
       onClick={onClose}
@@ -30,7 +30,7 @@ export default function LegalModal({ title, text, onClose }) {
           </div>
           <button
             onClick={onClose}
-            aria-label="Close"
+            aria-label={closeLabel}
             style={{
               border: "none", background: "transparent", fontSize: 22,
               color: C.inkSoft, cursor: "pointer", lineHeight: 1, padding: 4,
@@ -53,7 +53,7 @@ export default function LegalModal({ title, text, onClose }) {
               border: "none", borderRadius: 6, fontSize: 14, fontWeight: 700, cursor: "pointer",
             }}
           >
-            Close
+            {closeLabel}
           </button>
         </div>
       </div>
